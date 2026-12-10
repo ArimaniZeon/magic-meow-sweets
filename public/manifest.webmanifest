@@ -1,0 +1,25 @@
+{
+  "name": "魔法喵喵甜點大作戰",
+  "short_name": "魔法喵喵",
+  "description": "魔法喵喵甜點大作戰 — 3 分鐘魔法生存動作遊戲",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2b1e36",
+  "theme_color": "#2b1e36",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

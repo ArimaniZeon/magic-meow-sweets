@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">魔法喵喵甜點大作戰</string>
+    <string name="title_activity_main">魔法喵喵甜點大作戰</string>
+    <string name="package_name">com.magicmeow.sweets</string>
+    <string name="custom_url_scheme">com.magicmeow.sweets</string>
+</resources>
