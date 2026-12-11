@@ -39,7 +39,7 @@ Play as an adorable little witch cat wielding sweet dessert magic—like Star Wa
 - **可愛零暴力畫風**：以馬卡龍、布丁、棉花糖等繽紛甜點為主題，畫面溫馨療癒。                           
 - **手眼協調 × 策略思考**：單指滑動即可輕鬆閃避走位；升級時自由挑選主動與被動甜點魔法，引導孩子練習思考與搭配策略。   
 - **每局 3 分鐘・無廣告**：短回合輕鬆好玩、好控制遊玩時間，並支援 **英文 / 中文 / 日文** 即時切換。    
-- **立即遊玩**：https://arimanizeon.github.io/magic-meow-sweets/（iOS 用 Safari「加入主畫面」即可全螢幕遊玩；Android 可於 Actions 下載 APK）。                                  
+- **立即遊玩**：https://arimanizeon.github.io/magic-meow-sweets/ （iOS 用 Safari「加入主畫面」即可全螢幕遊玩；Android 可於 Actions 下載 APK）。                                  
   
 ---
   
@@ -50,4 +50,4 @@ Play as an adorable little witch cat wielding sweet dessert magic—like Star Wa
 - **かわいくて安心の世界観**：マカロンやプリン、マシュマロなどカラフルなお菓子がテーマで、暴力的表現は一切ありません。                                                                                         
 - **反射神経 × かんたん戦略**：指一本でスイスイ操作してスイーツ精霊をよけながら、レベルアップ時に魔法スキルを選んで組み合わせる楽しさを学べます。                                                                           
 - **1 プレイ 3 分・広告なし**：遊ぶ時間を管理しやすく、ゲーム内で **英語・中国語・日本語**  をいつでも切り替え可能です。                                                                           
-- **今すぐプレイ**：https://arimanizeon.github.io/magic-meow-sweets/（iOS は Safari の「ホーム画面に追加」で全画面プレイ、Android は Actions から APK をダウンロードできます）。 
+- **今すぐプレイ**：https://arimanizeon.github.io/magic-meow-sweets/ （iOS は Safari の「ホーム画面に追加」で全画面プレイ、Android は Actions から APK をダウンロードできます）。 
