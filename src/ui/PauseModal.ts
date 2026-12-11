@@ -8,6 +8,7 @@ import {
   t,
 } from '../data/i18n';
 import { WEAPONS, WeaponConfig } from '../data/weapons';
+import { getTextResolution, getViewportMetrics, pointerToLogical } from './displayMetrics';
 
 export interface PauseModalSnapshot {
   level: number;
@@ -70,26 +71,43 @@ export class PauseModal {
     this.openedAtMs = performance.now();
     this.onCloseCallback = onClose;
 
-    const w = this.scene.scale.width;
-    const h = this.scene.scale.height;
-    const isPortrait = h > w * 1.05;
-    const isCompact = w < 380;
+    const metrics = getViewportMetrics(this.scene);
+    const w = metrics.width;
+    const h = metrics.height;
+    const { safe } = metrics;
+    const textRes = getTextResolution();
 
-    const root = this.scene.add.container(0, 0).setScrollFactor(0).setDepth(1250);
+    const availLeft = safe.left + 12;
+    const availRight = w - safe.right - 12;
+    const availW = Math.max(280, availRight - availLeft);
+    const availTop = safe.top + 8;
+    const availBottom = h - safe.bottom - 10;
+    const availH = Math.max(240, availBottom - availTop);
+    const centerX = (availLeft + availRight) * 0.5;
+    const centerY = (availTop + availBottom) * 0.5;
+
+    const isPortrait = h > w * 1.05;
+    const isCompact = availW < 370;
+    const isShort = availH < 360;
+
+    const root = this.scene.add
+      .container(metrics.uiOriginX, metrics.uiOriginY)
+      .setScrollFactor(0)
+      .setDepth(1250);
     this.container = root;
 
     // 1. 全螢幕莓果紫遮罩（阻擋穿透點擊到下方遊戲或 HUD）
     const backdrop = this.scene.add
-      .rectangle(w / 2, h / 2, w + 40, h + 40, 0x1e112a, 0.78)
+      .rectangle(w / 2, h / 2, w + 48, h + 48, 0x1e112a, 0.78)
       .setScrollFactor(0)
       .setInteractive();
     root.add(backdrop);
 
-    // 2. 主卡片面板
-    const panelW = Math.min(w - 24, isPortrait ? 430 : 590);
-    const panelH = Math.min(h - 28, isPortrait ? 650 : 560);
-    const panelLeft = w / 2 - panelW / 2;
-    const panelTop = h / 2 - panelH / 2;
+    // 2. 主卡片面板（自動避開安全區域並於直向／橫向居中）
+    const panelW = Math.min(availW, isPortrait ? 430 : 600);
+    const panelH = Math.min(availH, isPortrait ? 650 : 560);
+    const panelLeft = centerX - panelW / 2;
+    const panelTop = centerY - panelH / 2;
     const panelRight = panelLeft + panelW;
     const panelBottom = panelTop + panelH;
 
@@ -104,21 +122,24 @@ export class PauseModal {
 
     // 3. 標題列與右上角「✕」關閉鈕
     const loc = t();
+    const headerTitleY = panelTop + (isShort ? 22 : 26);
     const headerTitle = this.scene.add
-      .text(panelLeft + 20, panelTop + 26, loc.pauseTitle, {
+      .text(panelLeft + 20, headerTitleY, loc.pauseTitle, {
         fontFamily: FONT_FAMILY,
-        fontSize: isCompact ? '20px' : '23px',
+        fontSize: isCompact || isShort ? '19px' : '23px',
         fontStyle: 'bold',
         color: '#5a189a',
+        resolution: textRes,
       })
       .setOrigin(0, 0.5);
 
     const subLabel = snapshot.reason === 'auto' ? loc.pauseSubAuto : loc.pauseSubManual;
     const headerSub = this.scene.add
-      .text(panelLeft + 20, panelTop + 50, subLabel, {
+      .text(panelLeft + 20, headerTitleY + (isShort ? 20 : 24), subLabel, {
         fontFamily: FONT_FAMILY,
         fontSize: isCompact ? '11px' : '12px',
         color: snapshot.reason === 'auto' ? '#9d4edd' : '#7b5e85',
+        resolution: textRes,
       })
       .setOrigin(0, 0.5);
     const maxSubW = panelW - 76;
@@ -126,14 +147,14 @@ export class PauseModal {
       headerSub.setScale(maxSubW / headerSub.width);
     }
 
-    const closeBtn = this.createCloseButton(panelRight - 30, panelTop + 30);
+    const closeBtn = this.createCloseButton(panelRight - 30, panelTop + (isShort ? 26 : 30), textRes);
     root.add([headerTitle, headerSub, closeBtn]);
 
     // 4. 角色即時狀態摘要卡
     const summaryLeft = panelLeft + 16;
-    const summaryTop = panelTop + 66;
+    const summaryTop = panelTop + (isShort ? 54 : 66);
     const summaryW = panelW - 32;
-    const summaryH = 60;
+    const summaryH = isShort ? 50 : 60;
 
     const summaryBg = this.scene.add.graphics();
     summaryBg.fillStyle(0xf5ecff, 1);
@@ -155,11 +176,12 @@ export class PauseModal {
     const line2 = loc.summaryLine2(speedPct, magnetPct, milkStar);
 
     const summaryRow1 = this.scene.add
-      .text(w / 2, summaryTop + 20, line1, {
+      .text(centerX, summaryTop + (isShort ? 16 : 20), line1, {
         fontFamily: FONT_FAMILY,
         fontSize: isCompact ? '11.5px' : '13px',
         fontStyle: 'bold',
         color: '#3c1642',
+        resolution: textRes,
       })
       .setOrigin(0.5);
     if (summaryRow1.width > summaryW - 16) {
@@ -167,10 +189,11 @@ export class PauseModal {
     }
 
     const summaryRow2 = this.scene.add
-      .text(w / 2, summaryTop + 42, line2, {
+      .text(centerX, summaryTop + (isShort ? 36 : 42), line2, {
         fontFamily: FONT_FAMILY,
         fontSize: isCompact ? '11px' : '12px',
         color: '#6d4c78',
+        resolution: textRes,
       })
       .setOrigin(0.5);
     if (summaryRow2.width > summaryW - 16) {
@@ -193,7 +216,7 @@ export class PauseModal {
     ownedWeapons.sort((a, b) => Number(a.isPassive) - Number(b.isPassive));
 
     // 區段標題列
-    const sectionY = summaryTop + summaryH + 18;
+    const sectionY = summaryTop + summaryH + (isShort ? 14 : 18);
     const activeCount = ownedWeapons.filter((item) => !item.isPassive).length;
     const passiveCount = ownedWeapons.length - activeCount;
 
@@ -203,17 +226,18 @@ export class PauseModal {
         fontSize: isCompact ? '12.5px' : '14px',
         fontStyle: 'bold',
         color: '#5a189a',
+        resolution: textRes,
       })
       .setOrigin(0, 0.5);
     root.add(sectionTitle);
 
     // 6. 可捲動武器清單區域
-    const footerH = 66;
+    const footerH = isShort ? 54 : 66;
     const listLeft = panelLeft + 16;
-    const listTop = sectionY + 16;
+    const listTop = sectionY + (isShort ? 13 : 16);
     const listW = panelW - 32;
     const listBottom = panelBottom - footerH;
-    const listH = Math.max(100, listBottom - listTop);
+    const listH = Math.max(76, listBottom - listTop);
 
     this.listRect = { x: listLeft, y: listTop, width: listW, height: listH };
 
@@ -240,6 +264,7 @@ export class PauseModal {
           fontFamily: FONT_FAMILY,
           fontSize: '14px',
           color: '#8f6b99',
+          resolution: textRes,
         })
         .setOrigin(0.5);
       content.add(emptyTxt);
@@ -255,6 +280,7 @@ export class PauseModal {
           item.isPassive,
           snapshot.maxHp,
           isCompact,
+          textRes,
         );
         content.add(card.container);
         curY += card.height + 8;
@@ -266,8 +292,10 @@ export class PauseModal {
     this.scrollY = Phaser.Math.Clamp(prevScrollY, 0, this.maxScroll);
     content.setY(listTop - this.scrollY);
 
-    // 遮罩（不加入顯示列表且設 scrollFactor(0)，確保攝影機捲動後裁剪區域依然精準）
-    this.maskGfx = this.scene.make.graphics({ x: 0, y: 0 }, false).setScrollFactor(0);
+    // 遮罩（對齊高 DPI 攝影機的 UI 原點並設 scrollFactor(0)，確保裁剪區域精準）
+    this.maskGfx = this.scene.make
+      .graphics({ x: metrics.uiOriginX, y: metrics.uiOriginY }, false)
+      .setScrollFactor(0);
     this.maskGfx.fillStyle(0xffffff, 1);
     this.maskGfx.fillRect(listLeft + 1, listTop + 1, listW - 2, listH - 2);
     content.setMask(this.maskGfx.createGeometryMask());
@@ -279,6 +307,7 @@ export class PauseModal {
           fontFamily: FONT_FAMILY,
           fontSize: '11px',
           color: '#9d4edd',
+          resolution: textRes,
         })
         .setOrigin(1, 0.5);
       root.add(scrollHint);
@@ -302,7 +331,13 @@ export class PauseModal {
     }
 
     // 7. 底部「繼續遊戲」按鈕
-    const resumeBtn = this.createResumeButton(w / 2, panelBottom - 33, 200, 44);
+    const resumeBtn = this.createResumeButton(
+      centerX,
+      panelBottom - footerH / 2,
+      200,
+      isShort ? 38 : 44,
+      textRes,
+    );
     root.add(resumeBtn);
 
     // 8. 註冊拖曳／滾輪捲動與鍵盤退出事件
@@ -324,7 +359,11 @@ export class PauseModal {
     window.addEventListener('keydown', this.keyHandler);
   }
 
-  private createCloseButton(x: number, y: number): Phaser.GameObjects.Container {
+  private createCloseButton(
+    x: number,
+    y: number,
+    textRes: number,
+  ): Phaser.GameObjects.Container {
     const btn = this.scene.add.container(x, y).setScrollFactor(0);
     const bg = this.scene.add.graphics();
     const drawBg = (hovered: boolean) => {
@@ -344,6 +383,7 @@ export class PauseModal {
         fontSize: '18px',
         fontStyle: 'bold',
         color: '#ffffff',
+        resolution: textRes,
       })
       .setOrigin(0.5);
 
@@ -369,6 +409,7 @@ export class PauseModal {
     y: number,
     w: number,
     h: number,
+    textRes: number,
   ): Phaser.GameObjects.Container {
     const btn = this.scene.add.container(x, y).setScrollFactor(0);
     const bg = this.scene.add.graphics();
@@ -386,9 +427,10 @@ export class PauseModal {
     const txt = this.scene.add
       .text(0, 0, t().resumeBtn, {
         fontFamily: FONT_FAMILY,
-        fontSize: '18px',
+        fontSize: h < 42 ? '16px' : '18px',
         fontStyle: 'bold',
         color: '#ffffff',
+        resolution: textRes,
       })
       .setOrigin(0.5);
 
@@ -418,6 +460,7 @@ export class PauseModal {
     isPassive: boolean,
     playerMaxHp: number,
     isCompact: boolean,
+    textRes: number,
   ): { container: Phaser.GameObjects.Container; height: number } {
     const card = this.scene.add.container(x, y);
 
@@ -435,6 +478,7 @@ export class PauseModal {
         fontSize: isCompact ? '14px' : '15px',
         fontStyle: 'bold',
         color: '#3c1642',
+        resolution: textRes,
       })
       .setOrigin(0, 0);
 
@@ -445,6 +489,7 @@ export class PauseModal {
         fontSize: '10px',
         fontStyle: 'bold',
         color: isPassive ? '#007f73' : '#c9184a',
+        resolution: textRes,
       })
       .setOrigin(0.5);
     const badgeW = Math.max(34, Math.ceil(badgeTxt.width + 12));
@@ -464,6 +509,7 @@ export class PauseModal {
         fontSize: isCompact ? '11px' : '12px',
         fontStyle: 'bold',
         color: isMax ? '#d97706' : '#e67700',
+        resolution: textRes,
       })
       .setOrigin(1, 0);
 
@@ -482,6 +528,7 @@ export class PauseModal {
         fontSize: isCompact ? '11px' : '12px',
         color: '#6d4c78',
         wordWrap: createWordWrap(textWrapW),
+        resolution: textRes,
       })
       .setOrigin(0, 0);
 
@@ -496,6 +543,7 @@ export class PauseModal {
         color: '#3c1642',
         wordWrap: createWordWrap(textWrapW),
         lineSpacing: 3,
+        resolution: textRes,
       })
       .setOrigin(0, 0);
 
@@ -511,6 +559,7 @@ export class PauseModal {
         fontStyle: isMax ? 'bold' : 'normal',
         color: isMax ? '#d97706' : '#8e44ad',
         wordWrap: createWordWrap(textWrapW),
+        resolution: textRes,
       })
       .setOrigin(0, 0);
 
@@ -586,16 +635,18 @@ export class PauseModal {
 
   private handlePointerDown(pointer: Phaser.Input.Pointer): void {
     if (!this.isOpenFlag || this.maxScroll <= 0) return;
-    if (!this.isInsideList(pointer.x, pointer.y)) return;
+    const pos = pointerToLogical(pointer);
+    if (!this.isInsideList(pos.x, pos.y)) return;
     this.dragging = true;
     this.dragPointerId = pointer.id;
-    this.lastPointerY = pointer.y;
+    this.lastPointerY = pos.y;
   }
 
   private handlePointerMove(pointer: Phaser.Input.Pointer): void {
     if (!this.isOpenFlag || !this.dragging || pointer.id !== this.dragPointerId) return;
-    const dy = pointer.y - this.lastPointerY;
-    this.lastPointerY = pointer.y;
+    const pos = pointerToLogical(pointer);
+    const dy = pos.y - this.lastPointerY;
+    this.lastPointerY = pos.y;
     this.setScroll(this.scrollY - dy);
   }
 
@@ -612,7 +663,8 @@ export class PauseModal {
     deltaY: number,
   ): void {
     if (!this.isOpenFlag || this.maxScroll <= 0) return;
-    if (!this.isInsideList(pointer.x, pointer.y)) return;
+    const pos = pointerToLogical(pointer);
+    if (!this.isInsideList(pos.x, pos.y)) return;
     this.setScroll(this.scrollY + deltaY * 0.55);
   }
 

@@ -25,6 +25,40 @@ jobs:
       - name: Enable Corepack
         run: corepack enable
 
+      - name: Read app version and release notes
+        id: meta
+        run: |
+          export VERSION="$(node -p "require('./package.json').version")"
+          TAG="v${VERSION}"
+          APK_NAME="magic-meow-sweets-${TAG}.apk"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+          node - <<'EOF'
+          const fs = require('fs');
+          const version = process.env.VERSION;
+          const sha = (process.env.GITHUB_SHA || '').slice(0, 7);
+          let notes = '';
+          if (fs.existsSync('CHANGELOG.md')) {
+            const md = fs.readFileSync('CHANGELOG.md', 'utf8');
+            const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const re = new RegExp(`## \\[${escaped}\\][^\\n]*\\n([\\s\\S]*?)(?=\\n## \\[|$)`);
+            const match = md.match(re);
+            if (match) {
+              notes = match[1].trim();
+            }
+          }
+          const lines = [`## 魔法喵喵甜點大作戰 v${version}`, ''];
+          if (notes) {
+            lines.push('### 本版本更新內容', notes, '');
+          }
+          lines.push('---');
+          lines.push(`Android Debug APK: \`magic-meow-sweets-v${version}.apk\` (commit \`${sha || 'local'}\`)`);
+          fs.writeFileSync('release-notes.md', `${lines.join('\n')}\n`, 'utf8');
+          EOF
+          cat release-notes.md
+
       - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
@@ -54,15 +88,14 @@ jobs:
           if-no-files-found: error
 
       - name: Prepare Release APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk magic-meow-sweets-latest.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "${{ steps.meta.outputs.apk_name }}"
 
-      - name: Publish latest GitHub Release
+      - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: latest
-          body: |
-            Automatic Android Debug APK build from commit `${{ github.sha }}`.
-          files: magic-meow-sweets-latest.apk
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.tag }}
+          body_path: release-notes.md
+          files: ${{ steps.meta.outputs.apk_name }}
           fail_on_unmatched_files: true
           make_latest: true

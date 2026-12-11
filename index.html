@@ -15,6 +15,17 @@
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
     <title>魔法喵喵甜點大作戰 — Magical Meow: Sweets Battle</title>
     <style>
+      :root {
+        --android-safe-top: 0px;
+        --android-safe-right: 0px;
+        --android-safe-bottom: 0px;
+        --android-safe-left: 0px;
+        --safe-area-top: max(env(safe-area-inset-top, 0px), var(--android-safe-top), 36px);
+        --safe-area-right: max(env(safe-area-inset-right, 0px), var(--android-safe-right));
+        --safe-area-bottom: max(env(safe-area-inset-bottom, 0px), var(--android-safe-bottom));
+        --safe-area-left: max(env(safe-area-inset-left, 0px), var(--android-safe-left));
+      }
+
       * {
         box-sizing: border-box;
         margin: 0;
@@ -33,6 +44,8 @@
         background: #2b1e36;
         touch-action: none;
         overscroll-behavior: none;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
         font-family: 'Noto Sans TC', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
       }
 

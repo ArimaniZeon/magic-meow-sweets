@@ -99,6 +99,7 @@ interface LocaleBundle {
   startBtn: string;
   creditCreator: string;
   creditGithub: string;
+  creditVersion: (version: string) => string;
   bossName: string;
   bossBarLabel: string;
   startBanner: string;
@@ -142,6 +143,7 @@ const LOCALES: Record<Language, LocaleBundle> = {
     startBtn: 'Start Adventure ▶',
     creditCreator: 'Creator: ArimaniZeon',
     creditGithub: 'GitHub: https://github.com/ArimaniZeon/magic-meow-sweets',
+    creditVersion: (version) => `Version: v${version}`,
     bossName: 'Royal Pudding King',
     bossBarLabel: '👑 Royal Pudding King',
     startBanner: '✨ Magic circle active! Survive for 3 minutes!',
@@ -341,6 +343,7 @@ const LOCALES: Record<Language, LocaleBundle> = {
     startBtn: '開始冒險 ▶',
     creditCreator: '製作人：ArimaniZeon',
     creditGithub: 'GitHub：https://github.com/ArimaniZeon/magic-meow-sweets',
+    creditVersion: (version) => `版本：v${version}`,
     bossName: '皇家布丁國王',
     bossBarLabel: '👑 皇家布丁國王',
     startBanner: '✨ 甜點魔法陣啟動！撐過 3 分鐘吧！',
@@ -540,6 +543,7 @@ const LOCALES: Record<Language, LocaleBundle> = {
     startBtn: '冒険スタート ▶',
     creditCreator: '制作者：ArimaniZeon',
     creditGithub: 'GitHub：https://github.com/ArimaniZeon/magic-meow-sweets',
+    creditVersion: (version) => `バージョン：v${version}`,
     bossName: 'ロイヤルプリンキング',
     bossBarLabel: '👑 ロイヤルプリンキング',
     startBanner: '✨ スイーツ魔法陣発動！3分間生き残ろう！',

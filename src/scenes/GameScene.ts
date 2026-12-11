@@ -23,6 +23,7 @@ import {
   getExpRequiredForLevel,
   pickWeightedEnemy,
 } from '../data/waves';
+import { APP_VERSION } from '../data/version';
 import { PlayerCatRig } from '../entities/PlayerCatRig';
 import { ObjectPool, PoolManager, Poolable } from '../systems/PoolManager';
 import { SoundSynth } from '../systems/SoundSynth';
@@ -30,6 +31,7 @@ import { TextureGen } from '../systems/TextureGen';
 import { FloatingJoystick } from '../ui/FloatingJoystick';
 import { PauseModal } from '../ui/PauseModal';
 import { UpgradeChoice, UpgradeModal } from '../ui/UpgradeModal';
+import { getTextResolution, getViewportMetrics } from '../ui/displayMetrics';
 
 type GameState = 'title' | 'playing' | 'paused' | 'upgrading' | 'dying' | 'victory' | 'gameover';
 
@@ -252,13 +254,17 @@ export class GameScene extends Phaser.Scene {
     setLanguage(getLanguage());
     TextureGen.generateAll(this);
 
+    const metrics = getViewportMetrics(this);
+    this.cameras.main.setSize(metrics.canvasWidth, metrics.canvasHeight);
+    this.cameras.main.setZoom(metrics.dpr);
+
     // 1. 無限捲動草地背景
     this.bgTile = this.add
-      .tileSprite(0, 0, this.scale.width + 256, this.scale.height + 256, 'bg_tile')
+      .tileSprite(0, 0, metrics.width + 256, metrics.height + 256, 'bg_tile')
       .setScrollFactor(0)
       .setOrigin(0.5)
       .setDepth(0);
-    this.bgTile.setPosition(this.scale.width / 2, this.scale.height / 2);
+    this.bgTile.setPosition(metrics.canvasWidth / 2, metrics.canvasHeight / 2);
 
     // 2. 特效繪製層（閃電鏈、流星預警圈）
     this.fxGraphics = this.add.graphics().setDepth(350);
@@ -466,6 +472,7 @@ export class GameScene extends Phaser.Scene {
               color: '#ffffff',
               stroke: '#3c1642',
               strokeThickness: 4,
+              resolution: getTextResolution(),
             })
             .setOrigin(0.5)
             .setDepth(380)
@@ -491,6 +498,7 @@ export class GameScene extends Phaser.Scene {
   // ==================== HUD 建立與排版 ====================
 
   private createHud(): void {
+    const textRes = getTextResolution();
     this.hudContainer = this.add.container(0, 0).setScrollFactor(0).setDepth(1000);
 
     this.expBarBg = this.add.graphics();
@@ -507,6 +515,7 @@ export class GameScene extends Phaser.Scene {
         color: '#fff3b0',
         stroke: '#3c1642',
         strokeThickness: 4,
+        resolution: textRes,
       })
       .setOrigin(0, 0.5);
     this.levelBadgeHint = this.add
@@ -515,10 +524,11 @@ export class GameScene extends Phaser.Scene {
         fontSize: '12px',
         fontStyle: 'bold',
         color: '#ffd166',
+        resolution: textRes,
       })
       .setOrigin(0, 0.5);
     this.levelBadgeBtn.add([this.levelBadgeBg, this.levelBadgeText, this.levelBadgeHint]);
-    this.levelBadgeBtn.setSize(76, 30).setInteractive({ useHandCursor: true });
+    this.levelBadgeBtn.setSize(84, 44).setInteractive({ useHandCursor: true });
     this.levelBadgeBtn.on('pointerover', () => {
       if (this.state === 'playing') this.levelBadgeBtn.setScale(1.06);
     });
@@ -529,7 +539,7 @@ export class GameScene extends Phaser.Scene {
       pointer.event?.stopPropagation();
       this.handleHudPauseClick();
     });
-    this.layoutLevelBadge('Lv.1');
+    this.layoutLevelBadge('Lv.1', true);
 
     this.timerText = this.add
       .text(0, 30, '03:00', {
@@ -539,6 +549,7 @@ export class GameScene extends Phaser.Scene {
         color: '#ffffff',
         stroke: '#3c1642',
         strokeThickness: 6,
+        resolution: textRes,
       })
       .setOrigin(0.5, 0.5);
 
@@ -550,6 +561,7 @@ export class GameScene extends Phaser.Scene {
         color: '#fff8f0',
         stroke: '#3c1642',
         strokeThickness: 4,
+        resolution: textRes,
       })
       .setOrigin(0.5, 0.5);
 
@@ -561,6 +573,7 @@ export class GameScene extends Phaser.Scene {
         color: '#ffffff',
         stroke: '#3c1642',
         strokeThickness: 4,
+        resolution: textRes,
       })
       .setOrigin(1, 0.5);
 
@@ -568,12 +581,18 @@ export class GameScene extends Phaser.Scene {
     this.muteBtn = this.add.container(0, 28).setScrollFactor(0);
     const muteCircle = this.add.graphics();
     muteCircle.fillStyle(0x3c1642, 0.65);
-    muteCircle.fillCircle(0, 0, 18);
+    muteCircle.fillCircle(0, 0, 19);
     muteCircle.lineStyle(2, 0xffd166, 0.9);
-    muteCircle.strokeCircle(0, 0, 18);
-    this.muteLabel = this.add.text(0, 0, '🔊', { fontSize: '16px' }).setOrigin(0.5);
+    muteCircle.strokeCircle(0, 0, 19);
+    this.muteLabel = this.add
+      .text(0, 0, '🔊', {
+        fontFamily: FONT_FAMILY,
+        fontSize: '16px',
+        resolution: textRes,
+      })
+      .setOrigin(0.5);
     this.muteBtn.add([muteCircle, this.muteLabel]);
-    this.muteBtn.setSize(40, 40).setInteractive({ useHandCursor: true });
+    this.muteBtn.setSize(48, 48).setInteractive({ useHandCursor: true });
     this.muteBtn.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       pointer.event?.stopPropagation();
       this.soundSynth.unlock();
@@ -600,6 +619,7 @@ export class GameScene extends Phaser.Scene {
         color: '#ffd166',
         stroke: '#3c1642',
         strokeThickness: 4,
+        resolution: textRes,
       })
       .setOrigin(0.5);
     this.bossBarContainer.add([bossBg, this.bossBarFill, this.bossBarLabel]);
@@ -615,6 +635,7 @@ export class GameScene extends Phaser.Scene {
         color: '#ffffff',
         stroke: '#3c1642',
         strokeThickness: 4,
+        resolution: textRes,
       })
       .setOrigin(0.5);
     this.bannerContainer.add([this.bannerBg, this.bannerText]);
@@ -634,79 +655,107 @@ export class GameScene extends Phaser.Scene {
   }
 
   private layoutHud(): void {
-    const w = this.scale.width;
-    const h = this.scale.height;
+    const metrics = getViewportMetrics(this);
+    const { width: w, height: h, canvasWidth, canvasHeight, dpr, uiOriginX, uiOriginY, safe } = metrics;
+
+    this.cameras.main.setSize(canvasWidth, canvasHeight);
+    this.cameras.main.setZoom(dpr);
 
     this.bgTile.setSize(w + 256, h + 256);
-    this.bgTile.setPosition(w / 2, h / 2);
+    this.bgTile.setPosition(canvasWidth / 2, canvasHeight / 2);
 
-    this.timerText.setPosition(w / 2, 30);
-    this.waveText.setPosition(w / 2, 56);
-    this.muteBtn.setPosition(w - 28, 32);
-    this.killText.setPosition(w - 58, 32);
-    this.bossBarContainer.setPosition(w / 2, 90);
-    this.bannerContainer.setPosition(w / 2, 128);
+    this.hudContainer.setPosition(uiOriginX, uiOriginY);
+    this.joystick.syncViewport(metrics);
 
+    const topY = safe.top;
+    const leftX = safe.left + 12;
+    const rightX = w - safe.right - 12;
+    const hudRowY = topY + 32;
+
+    this.timerText.setPosition(w / 2, hudRowY);
+    this.waveText.setPosition(w / 2, hudRowY + 26);
+    this.muteBtn.setPosition(rightX - 20, hudRowY);
+    this.killText.setPosition(rightX - 50, hudRowY);
+    this.weaponTrayContainer.setPosition(leftX + 2, hudRowY + 24);
+    this.bossBarContainer.setPosition(w / 2, hudRowY + 60);
+    this.bannerContainer.setPosition(w / 2, hudRowY + 96);
+
+    this.layoutLevelBadge(`Lv.${this.level}`, true);
     this.drawExpBar();
   }
 
   private handleResize(): void {
     this.layoutHud();
+    this.bgTile.tilePositionX = this.cameras.main.scrollX;
+    this.bgTile.tilePositionY = this.cameras.main.scrollY;
+
     if (this.state === 'title') {
       this.showTitleOverlay();
     } else if (this.state === 'victory' || this.state === 'gameover') {
       this.showEndOverlay(this.state === 'victory');
     } else if (this.state === 'paused') {
       this.renderPauseModal(true);
+    } else if (this.state === 'upgrading') {
+      this.upgradeModal.relayout();
     }
   }
 
-  private layoutLevelBadge(label: string): void {
-    if (this.lastLevelBadgeText === label) return;
+  private layoutLevelBadge(label: string, force = false): void {
+    if (!force && this.lastLevelBadgeText === label) return;
     this.lastLevelBadgeText = label;
     this.levelBadgeText.setText(label);
 
+    const metrics = getViewportMetrics(this);
     const padX = 11;
     const gap = 5;
-    const pillW = Math.max(72, Math.ceil(this.levelBadgeText.width + this.levelBadgeHint.width + padX * 2 + gap));
-    const pillH = 28;
+    const pillW = Math.max(76, Math.ceil(this.levelBadgeText.width + this.levelBadgeHint.width + padX * 2 + gap));
+    const pillH = 30;
+    const leftX = metrics.safe.left + 12;
+    const hudRowY = metrics.safe.top + 32;
 
-    this.levelBadgeBtn.setPosition(10 + pillW / 2, 30);
+    this.levelBadgeBtn.setPosition(leftX + pillW / 2, hudRowY);
     this.levelBadgeText.setPosition(-pillW / 2 + padX, 0);
     this.levelBadgeHint.setPosition(this.levelBadgeText.x + this.levelBadgeText.width + gap, 0);
 
     this.levelBadgeBg.clear();
-    this.levelBadgeBg.fillStyle(0x3c1642, 0.7);
-    this.levelBadgeBg.fillRoundedRect(-pillW / 2, -pillH / 2, pillW, pillH, 14);
+    this.levelBadgeBg.fillStyle(0x3c1642, 0.72);
+    this.levelBadgeBg.fillRoundedRect(-pillW / 2, -pillH / 2, pillW, pillH, 15);
     this.levelBadgeBg.lineStyle(1.8, 0xffd166, 0.92);
-    this.levelBadgeBg.strokeRoundedRect(-pillW / 2, -pillH / 2, pillW, pillH, 14);
+    this.levelBadgeBg.strokeRoundedRect(-pillW / 2, -pillH / 2, pillW, pillH, 15);
 
-    this.levelBadgeBtn.setSize(pillW, pillH + 6);
+    const hitW = Math.max(pillW + 8, 84);
+    const hitH = 44;
+    this.levelBadgeBtn.setSize(hitW, hitH);
     const hitArea = this.levelBadgeBtn.input?.hitArea as Phaser.Geom.Rectangle | undefined;
     if (hitArea && typeof hitArea.setSize === 'function') {
-      hitArea.setSize(pillW, pillH + 6);
+      hitArea.setSize(hitW, hitH);
     }
   }
 
   private drawExpBar(): void {
-    const w = this.scale.width;
+    const metrics = getViewportMetrics(this);
+    const barX = metrics.safe.left;
+    const barY = metrics.safe.top;
+    const barW = Math.max(120, metrics.width - metrics.safe.left - metrics.safe.right);
+    const barH = 10;
     const ratio = Phaser.Math.Clamp(this.exp / Math.max(1, this.expRequired), 0, 1);
 
     this.expBarBg.clear();
     this.expBarBg.fillStyle(0x2b153a, 0.78);
-    this.expBarBg.fillRect(0, 0, w, 12);
+    this.expBarBg.fillRect(barX, barY, barW, barH);
 
     this.expBarFill.clear();
     if (ratio > 0) {
       this.expBarFill.fillStyle(0x72efdd, 1);
-      this.expBarFill.fillRect(0, 0, w * ratio, 12);
+      this.expBarFill.fillRect(barX, barY, barW * ratio, barH);
       this.expBarFill.fillStyle(0xffffff, 0.35);
-      this.expBarFill.fillRect(0, 1, w * ratio, 4);
+      this.expBarFill.fillRect(barX, barY + 1, barW * ratio, 3.5);
     }
   }
 
   private refreshWeaponTray(): void {
     this.weaponTrayContainer.removeAll(true);
+    const textRes = getTextResolution();
     let idx = 0;
     const colsPerRow = 6;
     for (const w of WEAPONS) {
@@ -734,6 +783,7 @@ export class GameScene extends Phaser.Scene {
           color: '#ffd166',
           stroke: '#3c1642',
           strokeThickness: 3,
+          resolution: textRes,
         })
         .setOrigin(0.5);
 
@@ -755,12 +805,14 @@ export class GameScene extends Phaser.Scene {
   }
 
   private showBanner(text: string, color: number): void {
+    const metrics = getViewportMetrics(this);
+    const availW = Math.max(220, metrics.width - metrics.safe.left - metrics.safe.right);
     this.bannerText.setScale(1).setText(text);
-    const maxTextW = Math.max(180, this.scale.width - 72);
+    const maxTextW = Math.max(180, availW - 72);
     if (this.bannerText.width > maxTextW) {
       this.bannerText.setScale(maxTextW / this.bannerText.width);
     }
-    const bw = Math.min(this.scale.width - 28, Math.max(240, this.bannerText.displayWidth + 44));
+    const bw = Math.min(availW - 28, Math.max(240, this.bannerText.displayWidth + 44));
     this.bannerBg.clear();
     this.bannerBg.fillStyle(color, 0.92);
     this.bannerBg.fillRoundedRect(-bw / 2, -20, bw, 40, 20);
@@ -834,6 +886,7 @@ export class GameScene extends Phaser.Scene {
           fontSize: '13px',
           fontStyle: 'bold',
           color: selected ? '#ffffff' : '#5a189a',
+          resolution: getTextResolution(),
         })
         .setOrigin(0.5);
 
@@ -860,43 +913,60 @@ export class GameScene extends Phaser.Scene {
 
   private showTitleOverlay(): void {
     this.clearOverlay();
-    const w = this.scale.width;
-    const h = this.scale.height;
+    const metrics = getViewportMetrics(this);
+    const w = metrics.width;
+    const h = metrics.height;
+    const { safe } = metrics;
+    const textRes = getTextResolution();
     const loc = t();
-    const isShort = h < 560;
-    const isCompactW = w < 380;
 
-    const root = this.add.container(0, 0).setScrollFactor(0).setDepth(1300);
+    const availLeft = safe.left + 12;
+    const availRight = w - safe.right - 12;
+    const availW = Math.max(280, availRight - availLeft);
+    const availTop = safe.top + 8;
+    const availBottom = h - safe.bottom - 10;
+    const availH = Math.max(260, availBottom - availTop);
+    const centerX = (availLeft + availRight) * 0.5;
+    const centerY = (availTop + availBottom) * 0.5;
+
+    const isShort = availH < 540;
+    const isCompactW = availW < 380;
+
+    const root = this.add
+      .container(metrics.uiOriginX, metrics.uiOriginY)
+      .setScrollFactor(0)
+      .setDepth(1300);
     this.overlayContainer = root;
 
     const shade = this.add
-      .rectangle(w / 2, h / 2, w + 40, h + 40, 0x241333, 0.7)
+      .rectangle(w / 2, h / 2, w + 48, h + 48, 0x241333, 0.7)
       .setScrollFactor(0)
       .setInteractive();
     root.add(shade);
 
-    const panelW = Math.min(w - 24, isShort ? 540 : 470);
-    const maxPanelH = h - 24;
+    const panelW = Math.min(availW, isShort ? 580 : 470);
+    const maxPanelH = availH;
     const contentW = panelW - 40;
 
     // 先建立文字元件以便精準量測高度，確保英／中／日三語皆不重疊不超出卡片
     const catScale = isShort ? 0.42 : 0.56;
-    const catIcon = this.add.image(w / 2, 0, 'player_cat').setScale(catScale);
+    const catIcon = this.add.image(centerX, 0, 'player_cat').setScale(catScale);
     const catDisplayH = Math.ceil(catIcon.displayHeight);
 
     const title = this.add
-      .text(w / 2, 0, loc.gameTitle, {
+      .text(centerX, 0, loc.gameTitle, {
         fontFamily: FONT_FAMILY,
         fontSize: isShort ? '21px' : isCompactW ? '22px' : '25px',
         fontStyle: 'bold',
         color: '#5a189a',
         align: 'center',
         wordWrap: createWordWrap(contentW),
+        resolution: textRes,
       })
       .setOrigin(0.5, 0);
 
     const desc = this.add
-      .text(w / 2, 0, loc.gameDesc, {
+      .text(centerX, 0, loc.gameDesc, {
         fontFamily: FONT_FAMILY,
         fontSize: isShort ? '11.5px' : isCompactW ? '12px' : '13px',
         fontStyle: 'bold',
@@ -904,28 +974,31 @@ export class GameScene extends Phaser.Scene {
         align: 'center',
         lineSpacing: isShort ? 3 : 4,
         wordWrap: createWordWrap(contentW),
+        resolution: textRes,
       })
       .setOrigin(0.5, 0);
 
     const overviewPadX = 12;
     const overviewPadY = isShort ? 8 : 10;
     const overviewHeading = this.add
-      .text(w / 2, 0, `✨ ${loc.overviewHeading}`, {
+      .text(centerX, 0, `✨ ${loc.overviewHeading}`, {
         fontFamily: FONT_FAMILY,
         fontSize: isShort ? '11.5px' : '12.5px',
         fontStyle: 'bold',
         color: '#7b2cbf',
+        resolution: textRes,
       })
       .setOrigin(0.5, 0);
 
     const overviewBody = this.add
-      .text(w / 2, 0, loc.gameOverview, {
+      .text(centerX, 0, loc.gameOverview, {
         fontFamily: FONT_FAMILY,
         fontSize: isShort ? '10.5px' : isCompactW ? '11px' : '11.5px',
         color: '#5c4166',
         align: 'left',
         lineSpacing: isShort ? 2.5 : 3.5,
         wordWrap: createWordWrap(contentW - overviewPadX * 2),
+        resolution: textRes,
       })
       .setOrigin(0, 0);
 
@@ -933,7 +1006,7 @@ export class GameScene extends Phaser.Scene {
       overviewPadY + overviewHeading.height + 5 + overviewBody.height + overviewPadY,
     );
 
-    // 標題畫面右下角製作者與 GitHub 連結資訊（大小適中、不佔空間且清晰可讀）
+    // 標題畫面右下角製作者、GitHub 連結與目前版本號資訊
     const creditFontSize = isShort ? '10px' : isCompactW ? '10.5px' : '11px';
     const creditCreatorTxt = this.add
       .text(0, 0, loc.creditCreator, {
@@ -942,6 +1015,7 @@ export class GameScene extends Phaser.Scene {
         fontStyle: 'bold',
         color: '#6b4c7a',
         align: 'right',
+        resolution: textRes,
       })
       .setOrigin(1, 0);
 
@@ -952,11 +1026,33 @@ export class GameScene extends Phaser.Scene {
         fontSize: creditFontSize,
         color: '#7b2cbf',
         align: 'right',
+        resolution: textRes,
       })
       .setOrigin(1, 0);
 
-    const rawCreditW = Math.max(creditCreatorTxt.width, creditGithubTxt.width);
-    const rawCreditH = creditCreatorTxt.height + creditLineGap + creditGithubTxt.height;
+    const creditVersionTxt = this.add
+      .text(
+        0,
+        creditGithubTxt.y + creditGithubTxt.height + creditLineGap,
+        loc.creditVersion(APP_VERSION),
+        {
+          fontFamily: FONT_FAMILY,
+          fontSize: creditFontSize,
+          fontStyle: 'bold',
+          color: '#8a6d99',
+          align: 'right',
+          resolution: textRes,
+        },
+      )
+      .setOrigin(1, 0);
+
+    const rawCreditW = Math.max(
+      creditCreatorTxt.width,
+      creditGithubTxt.width,
+      creditVersionTxt.width,
+    );
+    const rawLinkBlockH = creditGithubTxt.y + creditGithubTxt.height;
+    const rawCreditH = creditVersionTxt.y + creditVersionTxt.height;
     const creditWidthScale = rawCreditW > contentW ? contentW / rawCreditW : 1;
     const creditH = Math.ceil(rawCreditH * creditWidthScale);
 
@@ -988,12 +1084,12 @@ export class GameScene extends Phaser.Scene {
       creditH +
       bottomPad;
 
-    const panelH = Math.min(maxPanelH, Math.max(360, Math.ceil(neededH)));
-    const panelLeft = w / 2 - panelW / 2;
-    const panelTop = h / 2 - panelH / 2;
+    const panelH = Math.min(maxPanelH, Math.max(260, Math.ceil(neededH)));
+    const panelLeft = centerX - panelW / 2;
+    const panelTop = centerY - panelH / 2;
 
-    // 整體內容容器（若極矮視窗超出 panelH 時自動輕微等比縮放，保證按鈕絕不被裁切）
-    const fitScale = neededH > panelH ? Math.max(0.72, (panelH - 12) / neededH) : 1;
+    // 整體內容容器（若極矮橫屏超出 panelH 時自動輕微等比縮放，保證按鈕與版本號絕不被裁切）
+    const fitScale = neededH > panelH ? Math.max(0.62, (panelH - 12) / neededH) : 1;
 
     const panel = this.add.graphics();
     panel.fillStyle(0x2b153a, 0.35);
@@ -1005,14 +1101,14 @@ export class GameScene extends Phaser.Scene {
     root.add(panel);
 
     // 依序自上而下定位各區塊
-    let cursorY = h / 2 - (neededH * fitScale) / 2 + topPad * fitScale;
+    let cursorY = centerY - (neededH * fitScale) / 2 + topPad * fitScale;
     const step = (px: number) => px * fitScale;
 
-    const langBar = this.createLanguageSelector(w / 2, cursorY + step(langBarH / 2), contentW);
+    const langBar = this.createLanguageSelector(centerX, cursorY + step(langBarH / 2), contentW);
     langBar.setScale(fitScale);
     cursorY += step(langBarH + gap1);
 
-    catIcon.setScale(catScale * fitScale).setPosition(w / 2, cursorY + step(catDisplayH / 2));
+    catIcon.setScale(catScale * fitScale).setPosition(centerX, cursorY + step(catDisplayH / 2));
     this.tweens.add({
       targets: catIcon,
       y: catIcon.y - 6 * fitScale,
@@ -1023,10 +1119,10 @@ export class GameScene extends Phaser.Scene {
     });
     cursorY += step(catDisplayH + gap2);
 
-    title.setScale(fitScale).setPosition(w / 2, cursorY);
+    title.setScale(fitScale).setPosition(centerX, cursorY);
     cursorY += step(title.height + gap3);
 
-    desc.setScale(fitScale).setPosition(w / 2, cursorY);
+    desc.setScale(fitScale).setPosition(centerX, cursorY);
     cursorY += step(desc.height + gap4);
 
     // 玩法特色概覽底框
@@ -1034,21 +1130,21 @@ export class GameScene extends Phaser.Scene {
     const boxH = overviewBoxH * fitScale;
     const overviewBg = this.add.graphics();
     overviewBg.fillStyle(0xf6ecff, 0.95);
-    overviewBg.fillRoundedRect(w / 2 - boxW / 2, cursorY, boxW, boxH, 14 * fitScale);
+    overviewBg.fillRoundedRect(centerX - boxW / 2, cursorY, boxW, boxH, 14 * fitScale);
     overviewBg.lineStyle(1.8, 0xdfc4ff, 1);
-    overviewBg.strokeRoundedRect(w / 2 - boxW / 2, cursorY, boxW, boxH, 14 * fitScale);
+    overviewBg.strokeRoundedRect(centerX - boxW / 2, cursorY, boxW, boxH, 14 * fitScale);
 
-    overviewHeading.setScale(fitScale).setPosition(w / 2, cursorY + step(overviewPadY));
+    overviewHeading.setScale(fitScale).setPosition(centerX, cursorY + step(overviewPadY));
     overviewBody
       .setScale(fitScale)
       .setPosition(
-        w / 2 - boxW / 2 + step(overviewPadX),
+        centerX - boxW / 2 + step(overviewPadX),
         cursorY + step(overviewPadY + overviewHeading.height + 5),
       );
     cursorY += boxH + step(gap5);
 
     const btn = this.createActionButton(
-      w / 2,
+      centerX,
       cursorY + step(btnH / 2),
       Math.min(240, contentW),
       btnH,
@@ -1078,10 +1174,10 @@ export class GameScene extends Phaser.Scene {
     };
     drawCreditUnderline(0x7b2cbf, 0.55);
 
-    const hitW = rawCreditW + 16;
-    const hitH = Math.max(36, rawCreditH + 12);
+    const hitW = Math.max(creditCreatorTxt.width, creditGithubTxt.width) + 16;
+    const hitH = Math.max(32, rawLinkBlockH + 8);
     const creditHit = this.add
-      .rectangle(-rawCreditW / 2, rawCreditH / 2, hitW, hitH, 0x000000, 0)
+      .rectangle(-hitW / 2 + 8, rawLinkBlockH / 2, hitW, hitH, 0x000000, 0)
       .setScrollFactor(0)
       .setInteractive({ useHandCursor: true });
 
@@ -1103,7 +1199,13 @@ export class GameScene extends Phaser.Scene {
       }
     });
 
-    creditContainer.add([creditCreatorTxt, creditGithubTxt, creditUnderline, creditHit]);
+    creditContainer.add([
+      creditCreatorTxt,
+      creditGithubTxt,
+      creditVersionTxt,
+      creditUnderline,
+      creditHit,
+    ]);
 
     root.add([
       langBar,
@@ -1120,28 +1222,44 @@ export class GameScene extends Phaser.Scene {
 
   private showEndOverlay(isVictory: boolean): void {
     this.clearOverlay();
-    const w = this.scale.width;
-    const h = this.scale.height;
+    const metrics = getViewportMetrics(this);
+    const w = metrics.width;
+    const h = metrics.height;
+    const { safe } = metrics;
+    const textRes = getTextResolution();
     const loc = t();
 
-    const root = this.add.container(0, 0).setScrollFactor(0).setDepth(1300);
+    const availLeft = safe.left + 14;
+    const availRight = w - safe.right - 14;
+    const availW = Math.max(280, availRight - availLeft);
+    const availTop = safe.top + 10;
+    const availBottom = h - safe.bottom - 12;
+    const availH = Math.max(250, availBottom - availTop);
+    const centerX = (availLeft + availRight) * 0.5;
+    const centerY = (availTop + availBottom) * 0.5;
+    const isShort = availH < 390;
+
+    const root = this.add
+      .container(metrics.uiOriginX, metrics.uiOriginY)
+      .setScrollFactor(0)
+      .setDepth(1300);
     this.overlayContainer = root;
 
     const shade = this.add
-      .rectangle(w / 2, h / 2, w + 40, h + 40, 0x1e102b, 0.76)
+      .rectangle(w / 2, h / 2, w + 48, h + 48, 0x1e102b, 0.76)
       .setScrollFactor(0)
       .setInteractive();
     root.add(shade);
 
-    const panelW = Math.min(w - 36, 420);
-    const panelH = Math.min(h - 56, 468);
+    const panelW = Math.min(availW, isShort ? 500 : 420);
+    const panelH = Math.min(availH, 468);
     const borderCol = isVictory ? 0xffd166 : 0xff70a6;
 
     const panel = this.add.graphics();
     panel.fillStyle(0xfff8f0, 0.98);
-    panel.fillRoundedRect(w / 2 - panelW / 2, h / 2 - panelH / 2, panelW, panelH, 28);
+    panel.fillRoundedRect(centerX - panelW / 2, centerY - panelH / 2, panelW, panelH, 28);
     panel.lineStyle(5, borderCol, 1);
-    panel.strokeRoundedRect(w / 2 - panelW / 2, h / 2 - panelH / 2, panelW, panelH, 28);
+    panel.strokeRoundedRect(centerX - panelW / 2, centerY - panelH / 2, panelW, panelH, 28);
     root.add(panel);
 
     const headline = isVictory
@@ -1151,11 +1269,12 @@ export class GameScene extends Phaser.Scene {
       : loc.endGameOver;
 
     const title = this.add
-      .text(w / 2, h / 2 - panelH * 0.39, headline, {
+      .text(centerX, centerY - panelH * 0.39, headline, {
         fontFamily: FONT_FAMILY,
-        fontSize: '22px',
+        fontSize: isShort ? '19px' : '22px',
         fontStyle: 'bold',
         color: isVictory ? '#b56500' : '#9d0208',
+        resolution: textRes,
       })
       .setOrigin(0.5);
     if (title.width > panelW - 30) {
@@ -1163,13 +1282,20 @@ export class GameScene extends Phaser.Scene {
     }
 
     // 結算角色插圖：失敗展示趴在地上的暈呼呼貓貓，勝利展示元氣魔法少女貓貓
+    const portraitScale = isShort
+      ? isVictory
+        ? 0.4
+        : 0.52
+      : isVictory
+        ? 0.56
+        : 0.72;
     const endPortrait = this.add
       .image(
-        w / 2,
-        h / 2 - panelH * 0.2,
+        centerX,
+        centerY - panelH * 0.2,
         isVictory ? 'player_cat' : 'player_cat_ko',
       )
-      .setScale(isVictory ? 0.56 : 0.72);
+      .setScale(portraitScale);
     if (isVictory) {
       this.tweens.add({
         targets: endPortrait,
@@ -1186,13 +1312,14 @@ export class GameScene extends Phaser.Scene {
     const timeStr = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
     const statsText = this.add
-      .text(w / 2, h / 2 + panelH * 0.01, loc.endStats(timeStr, this.level, this.kills), {
+      .text(centerX, centerY + panelH * 0.01, loc.endStats(timeStr, this.level, this.kills), {
         fontFamily: FONT_FAMILY,
-        fontSize: '15px',
+        fontSize: isShort ? '13.5px' : '15px',
         fontStyle: 'bold',
         color: '#3c1642',
         align: 'center',
-        lineSpacing: 8,
+        lineSpacing: isShort ? 4 : 8,
+        resolution: textRes,
       })
       .setOrigin(0.5);
     if (statsText.width > panelW - 32) {
@@ -1200,20 +1327,20 @@ export class GameScene extends Phaser.Scene {
     }
 
     // 展示收集的武器圖示與星級（超過 6 項自動緊湊排列避免超出面板）
-    const summaryTray = this.add.container(w / 2, h / 2 + panelH * 0.19);
+    const summaryTray = this.add.container(centerX, centerY + panelH * 0.19);
     const owned = WEAPONS.filter(
       (wp) => (this.weaponStars[wp.id] ?? 0) > 0 && wp.pattern !== 'instant_heal',
     );
     const maxPerRow = owned.length > 6 ? Math.ceil(owned.length / 2) : owned.length;
     const spacing = Math.min(54, Math.floor((panelW - 44) / Math.max(1, maxPerRow)));
-    const iconScale = owned.length > 6 ? 0.44 : 0.54;
+    const iconScale = (owned.length > 6 ? 0.44 : 0.54) * (isShort ? 0.82 : 1);
     const rows = Math.ceil(owned.length / Math.max(1, maxPerRow));
     owned.forEach((wp, i) => {
       const row = Math.floor(i / maxPerRow);
       const col = i % maxPerRow;
       const countInRow = row === rows - 1 ? owned.length - row * maxPerRow : maxPerRow;
       const ix = (col - (countInRow - 1) / 2) * spacing;
-      const iy = rows > 1 ? (row - 0.5) * 38 : 0;
+      const iy = rows > 1 ? (row - 0.5) * (isShort ? 30 : 38) : 0;
       const ic = this.add.image(ix, iy - 6, wp.iconKey).setScale(iconScale);
       const st = this.add
         .text(ix, iy + (owned.length > 6 ? 13 : 18), `★${this.weaponStars[wp.id]}`, {
@@ -1221,16 +1348,17 @@ export class GameScene extends Phaser.Scene {
           fontSize: owned.length > 6 ? '11px' : '12px',
           fontStyle: 'bold',
           color: '#e07a00',
+          resolution: textRes,
         })
         .setOrigin(0.5);
       summaryTray.add([ic, st]);
     });
 
     const btn = this.createActionButton(
-      w / 2,
-      h / 2 + panelH * 0.37,
+      centerX,
+      centerY + panelH * 0.37,
       215,
-      54,
+      isShort ? 44 : 54,
       loc.playAgainBtn,
       isVictory ? 0xff9f1c : 0xff4d6d,
       () => {
@@ -1269,6 +1397,7 @@ export class GameScene extends Phaser.Scene {
         fontSize: '19px',
         fontStyle: 'bold',
         color: '#ffffff',
+        resolution: getTextResolution(),
       })
       .setOrigin(0.5);
     if (txt.width > w - 24) {
@@ -1552,7 +1681,8 @@ export class GameScene extends Phaser.Scene {
         this.spawnEnemyAtRing(ev.enemyId, hpMultiplier);
       }
     } else if (ev.type === 'ring_swarm') {
-      const ringRadius = Math.max(this.scale.width, this.scale.height) * 0.55 + 60;
+      const metrics = getViewportMetrics(this);
+      const ringRadius = Math.max(metrics.width, metrics.height) * 0.55 + 60;
       for (let i = 0; i < ev.count; i++) {
         const angle = (i / ev.count) * Math.PI * 2;
         this.spawnEnemy(
@@ -1566,7 +1696,8 @@ export class GameScene extends Phaser.Scene {
   }
 
   private spawnEnemyAtRing(enemyId: string, hpMultiplier: number): EnemyEntity | null {
-    const viewR = Math.hypot(this.scale.width * 0.5, this.scale.height * 0.5) + 75;
+    const metrics = getViewportMetrics(this);
+    const viewR = Math.hypot(metrics.width * 0.5, metrics.height * 0.5) + 75;
     const angle = Math.random() * Math.PI * 2;
     return this.spawnEnemy(
       enemyId,
@@ -1813,7 +1944,8 @@ export class GameScene extends Phaser.Scene {
       case 'mortar_bomb': {
         const enemies = this.enemyPool.getActiveItems();
         const visible: EnemyEntity[] = [];
-        const maxDist = Math.max(this.scale.width, this.scale.height) * 0.52;
+        const metrics = getViewportMetrics(this);
+        const maxDist = Math.max(metrics.width, metrics.height) * 0.52;
         for (let i = 0; i < enemies.length; i++) {
           const e = enemies[i];
           if (e.active && Math.hypot(e.x - this.playerX, e.y - this.playerY) < maxDist) {
@@ -2276,7 +2408,8 @@ export class GameScene extends Phaser.Scene {
 
   private updateEnemies(dt: number, dtMs: number): void {
     const enemies = this.enemyPool.getActiveItems();
-    const despawnDist = Math.max(this.scale.width, this.scale.height) * 0.78 + 260;
+    const metrics = getViewportMetrics(this);
+    const despawnDist = Math.max(metrics.width, metrics.height) * 0.78 + 260;
 
     // 1. 輕量鄰居軟分離（避免怪物重疊成一團，同時保持 O(n) 附近極低開銷）
     const count = enemies.length;
@@ -2315,7 +2448,7 @@ export class GameScene extends Phaser.Scene {
       // 離太遠的小怪自動瞬移到視野邊緣，保持滿場刺激
       if (!e.config.isBoss && dist > despawnDist) {
         const angle = Math.atan2(this.playerFacingY, this.playerFacingX) + (Math.random() - 0.5) * 2.2;
-        const spawnR = Math.hypot(this.scale.width * 0.5, this.scale.height * 0.5) + 65;
+        const spawnR = Math.hypot(metrics.width * 0.5, metrics.height * 0.5) + 65;
         e.x = this.playerX + Math.cos(angle) * spawnR;
         e.y = this.playerY + Math.sin(angle) * spawnR;
       }
