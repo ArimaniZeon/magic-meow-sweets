@@ -6,6 +6,9 @@ on:
       - main
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-apk:
     runs-on: ubuntu-latest
@@ -49,3 +52,17 @@ jobs:
           name: app-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+      - name: Prepare Release APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk magic-meow-sweets-latest.apk
+
+      - name: Publish latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: latest
+          body: |
+            Automatic Android Debug APK build from commit `${{ github.sha }}`.
+          files: magic-meow-sweets-latest.apk
+          fail_on_unmatched_files: true
+          make_latest: true
