@@ -3,6 +3,7 @@ import { ENEMIES, ENEMY_MAP, EnemyConfig } from '../data/enemies';
 import { WEAPONS, WEAPON_MAP, WeaponConfig, getWeaponStats } from '../data/weapons';
 import {
   FONT_FAMILY,
+  GITHUB_URL,
   LANGUAGE_OPTIONS,
   Language,
   createWordWrap,
@@ -932,8 +933,35 @@ export class GameScene extends Phaser.Scene {
       overviewPadY + overviewHeading.height + 5 + overviewBody.height + overviewPadY,
     );
 
+    // 標題畫面右下角製作者與 GitHub 連結資訊（大小適中、不佔空間且清晰可讀）
+    const creditFontSize = isShort ? '10px' : isCompactW ? '10.5px' : '11px';
+    const creditCreatorTxt = this.add
+      .text(0, 0, loc.creditCreator, {
+        fontFamily: FONT_FAMILY,
+        fontSize: creditFontSize,
+        fontStyle: 'bold',
+        color: '#6b4c7a',
+        align: 'right',
+      })
+      .setOrigin(1, 0);
+
+    const creditLineGap = 2;
+    const creditGithubTxt = this.add
+      .text(0, creditCreatorTxt.height + creditLineGap, loc.creditGithub, {
+        fontFamily: FONT_FAMILY,
+        fontSize: creditFontSize,
+        color: '#7b2cbf',
+        align: 'right',
+      })
+      .setOrigin(1, 0);
+
+    const rawCreditW = Math.max(creditCreatorTxt.width, creditGithubTxt.width);
+    const rawCreditH = creditCreatorTxt.height + creditLineGap + creditGithubTxt.height;
+    const creditWidthScale = rawCreditW > contentW ? contentW / rawCreditW : 1;
+    const creditH = Math.ceil(rawCreditH * creditWidthScale);
+
     const topPad = isShort ? 14 : 18;
-    const bottomPad = isShort ? 14 : 18;
+    const bottomPad = isShort ? 10 : 12;
     const langBarH = 30;
     const btnH = isShort ? 44 : 50;
     const gap1 = isShort ? 6 : 10;
@@ -941,6 +969,7 @@ export class GameScene extends Phaser.Scene {
     const gap3 = isShort ? 6 : 8;
     const gap4 = isShort ? 8 : 10;
     const gap5 = isShort ? 10 : 14;
+    const gap6 = isShort ? 8 : 10;
 
     const neededH =
       topPad +
@@ -955,6 +984,8 @@ export class GameScene extends Phaser.Scene {
       overviewBoxH +
       gap5 +
       btnH +
+      gap6 +
+      creditH +
       bottomPad;
 
     const panelH = Math.min(maxPanelH, Math.max(360, Math.ceil(neededH)));
@@ -1030,8 +1061,61 @@ export class GameScene extends Phaser.Scene {
       },
       fitScale,
     );
+    cursorY += step(btnH + gap6);
 
-    root.add([langBar, catIcon, title, desc, overviewBg, overviewHeading, overviewBody, btn]);
+    const creditScale = fitScale * creditWidthScale;
+    const creditX = panelLeft + panelW - 18;
+    const creditY = Math.max(cursorY, panelTop + panelH - step(bottomPad + creditH));
+    const creditContainer = this.add.container(creditX, creditY).setScrollFactor(0);
+    creditContainer.setScale(creditScale);
+
+    const creditUnderline = this.add.graphics();
+    const drawCreditUnderline = (color: number, alpha: number) => {
+      creditUnderline.clear();
+      creditUnderline.lineStyle(1, color, alpha);
+      const lineY = creditGithubTxt.y + creditGithubTxt.height - 1;
+      creditUnderline.lineBetween(-creditGithubTxt.width, lineY, 0, lineY);
+    };
+    drawCreditUnderline(0x7b2cbf, 0.55);
+
+    const hitW = rawCreditW + 16;
+    const hitH = Math.max(36, rawCreditH + 12);
+    const creditHit = this.add
+      .rectangle(-rawCreditW / 2, rawCreditH / 2, hitW, hitH, 0x000000, 0)
+      .setScrollFactor(0)
+      .setInteractive({ useHandCursor: true });
+
+    creditHit.on('pointerover', () => {
+      creditGithubTxt.setColor('#ff4d6d');
+      drawCreditUnderline(0xff4d6d, 0.9);
+    });
+    creditHit.on('pointerout', () => {
+      creditGithubTxt.setColor('#7b2cbf');
+      drawCreditUnderline(0x7b2cbf, 0.55);
+    });
+    creditHit.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      pointer.event?.stopPropagation();
+      this.soundSynth.unlock();
+      this.soundSynth.playSelect();
+      const opened = window.open(GITHUB_URL, '_blank', 'noopener,noreferrer');
+      if (!opened) {
+        window.location.href = GITHUB_URL;
+      }
+    });
+
+    creditContainer.add([creditCreatorTxt, creditGithubTxt, creditUnderline, creditHit]);
+
+    root.add([
+      langBar,
+      catIcon,
+      title,
+      desc,
+      overviewBg,
+      overviewHeading,
+      overviewBody,
+      btn,
+      creditContainer,
+    ]);
   }
 
   private showEndOverlay(isVictory: boolean): void {

@@ -9,6 +9,8 @@ export const LANGUAGE_OPTIONS: { code: Language; label: string }[] = [
   { code: 'ja', label: '日本語' },
 ];
 
+export const GITHUB_URL = 'https://github.com/ArimaniZeon/magic-meow-sweets';
+
 export const FONT_FAMILY =
   "'Noto Sans TC', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif";
 
@@ -95,6 +97,8 @@ interface LocaleBundle {
   overviewHeading: string;
   gameOverview: string;
   startBtn: string;
+  creditCreator: string;
+  creditGithub: string;
   bossName: string;
   bossBarLabel: string;
   startBanner: string;
@@ -136,6 +140,8 @@ const LOCALES: Record<Language, LocaleBundle> = {
     gameOverview:
       'A fast-paced, 3-minute horde-survival action game featuring adorable desserts and a magical cat-girl theme.\nDodge and weave using a one-handed floating joystick on mobile, or arrow keys / WASD on PC, while your weapons attack automatically.\nDefeat mischievous sprites to collect XP stars and level up. Pick from 3-choice upgrade cards to collect and star-up sweet magic weapons and passive boosts. Survive all 3 minutes or defeat the final boss, the Royal Pudding King, to clear the stage!',
     startBtn: 'Start Adventure ▶',
+    creditCreator: 'Creator: ArimaniZeon',
+    creditGithub: 'GitHub: https://github.com/ArimaniZeon/magic-meow-sweets',
     bossName: 'Royal Pudding King',
     bossBarLabel: '👑 Royal Pudding King',
     startBanner: '✨ Magic circle active! Survive for 3 minutes!',
@@ -333,6 +339,8 @@ const LOCALES: Record<Language, LocaleBundle> = {
     gameOverview:
       '採用可愛甜點與魔法少女貓貓風格的 3 分鐘快節奏割草生存類動作遊戲。\n透過手機單手浮動搖桿或電腦方向鍵／WASD 走位閃避，武器自動施放攻擊。\n擊退搗蛋精靈吸取經驗星星升級，從三選一卡片收集並升星多種甜點魔法武器與被動強化，撐過 3 分鐘或擊敗最終 Boss「皇家布丁國王」即可通關。',
     startBtn: '開始冒險 ▶',
+    creditCreator: '製作人：ArimaniZeon',
+    creditGithub: 'GitHub：https://github.com/ArimaniZeon/magic-meow-sweets',
     bossName: '皇家布丁國王',
     bossBarLabel: '👑 皇家布丁國王',
     startBanner: '✨ 甜點魔法陣啟動！撐過 3 分鐘吧！',
@@ -530,6 +538,8 @@ const LOCALES: Record<Language, LocaleBundle> = {
     gameOverview:
       'かわいいスイーツと魔法少女にゃんこがテーマの、3分間ハイスピード爽快サバイバルアクションゲーム。\nスマホでは片手のフローティングジョイスティック、PCでは方向キー／WASDで華麗に回避しながら、武器のオート攻撃で敵をなぎ倒そう。\nいたずら妖精を倒して経験値スターを集めてレベルアップ！3択カードから多彩なスイーツ魔法武器やパッシブ強化を集めて星ランクを上げ、3分間生き残るかラスボス「ロイヤルプリンキング」を撃破すればクリア！',
     startBtn: '冒険スタート ▶',
+    creditCreator: '制作者：ArimaniZeon',
+    creditGithub: 'GitHub：https://github.com/ArimaniZeon/magic-meow-sweets',
     bossName: 'ロイヤルプリンキング',
     bossBarLabel: '👑 ロイヤルプリンキング',
     startBanner: '✨ スイーツ魔法陣発動！3分間生き残ろう！',
